@@ -1,0 +1,86 @@
+3.0 Pseudocode
+3.1 Main system pseudocode
+BEGIN
+    INPUT Location, WasteType, Quantity, DrainageBlocked
+    WHILE ValidateReport(Location, WasteType,
+                         Quantity, DrainageBlocked) = FALSE
+        DISPLAY "Invalid information. Try again."
+        INPUT Location, WasteType, Quantity, DrainageBlocked
+    END WHILE
+    ReportID ← GenerateReportID()
+    Priority ← DeterminePriority(WasteType, Quantity, DrainageBlocked)
+    IF Priority = "Critical" THEN
+        Status ← "Referred"
+        ReferToSpecialist(ReportID)
+    ELSE
+        Status ← "Pending"
+        AddToCollectionQueue(ReportID, Priority)
+    END IF
+    DISPLAY ReportID, Priority, Status
+    NotifyResident(ReportID, Status)
+END
+
+3.2 Priority determination function
+FUNCTION DeterminePriority(WasteType, Quantity, DrainageBlocked)
+    IF WasteType = "Hazardous" THEN
+        RETURN "Critical"
+    ELSE IF Quantity = "Large" OR DrainageBlocked = TRUE THEN
+        RETURN "High"
+    ELSE IF Quantity = "Medium" THEN
+        RETURN "Medium"
+    ELSE
+        RETURN "Low"
+    END IF
+END FUNCTION
+
+3.3 Input validation function
+FUNCTION ValidateReport(Location, WasteType, Quantity, DrainageBlocked)
+    IF Location = "" THEN
+        RETURN FALSE
+    ELSE IF WasteType NOT IN ["Organic", "Plastic", "Paper",
+        "Metal", "Glass", "Mixed", "Hazardous"] THEN
+        RETURN FALSE
+    ELSE IF Quantity NOT IN ["Small", "Medium", "Large"] THEN
+        RETURN FALSE
+    ELSE IF DrainageBlocked NOT IN [TRUE, FALSE] THEN
+        RETURN FALSE
+    ELSE
+        RETURN TRUE
+    END IF
+END FUNCTION
+
+ 3.4 Collection team assignment pseudocode
+BEGIN
+    SORT PendingReports BY PriorityValue DESCENDING
+        THEN BY SubmissionTime ASCENDING
+    FOR EACH Report IN PendingReports
+        Team ← FindAvailableTeam()
+        IF Team EXISTS THEN
+            ASSIGN Report TO Team
+            Team.Available ← FALSE
+            Report.Status ← "Assigned"
+            NotifyResident(Report.ID, Report.Status)
+        ELSE
+            Report.Status ← "Pending"
+        END IF
+    END FOR
+END
+
+3.5 Collection completion pseudocode
+BEGIN
+    INPUT ReportID, CollectionCompleted
+    IF ReportID EXISTS AND Report.Status = "Assigned" THEN
+        IF CollectionCompleted = TRUE THEN
+            Report.Status ← "Completed"
+            Report.Team.Available ← TRUE
+            NotifyResident(ReportID, "Waste collected")
+        ELSE
+            DISPLAY "Collection not completed"
+        END IF
+    ELSE
+        DISPLAY "Invalid collection request"
+    END IF
+END
+Scheduling and completion are separate operations: a scheduling cycle processes the current queue, and a completion event releases the assigned team for future requests.
+
+ 
